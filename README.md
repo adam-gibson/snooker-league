@@ -48,26 +48,3 @@ Points: 1 per frame won plus 2 for a match win (both changeable in Settings). Ti
 ## End of season
 
 Admin > Seasons > **Finish and archive**. The season stays on the site under the season picker for anyone to look back at; scores can no longer be entered. **Reopen** undoes this.
-
-## Table booking
-
-`booking.html` lets members book a snooker table: 2 tables, 09:00 to 22:00, in half-hour steps. It has its own Google Sheet and script (`apps-script/Booking.gs`), so it cannot affect the league or ladder data. Links to it stay hidden until `BOOKING_API_URL` is filled in.
-
-### Setting up (one time only)
-
-1. Go to <https://sheets.new> and name the sheet **Snooker Bookings**.
-2. **Extensions > Apps Script**: delete what is there, paste in all of `apps-script/Booking.gs`.
-3. Paste the **Snooker Ladder** and **Snooker League** sheet IDs between the quotes in `LADDER_SHEET_ID` and `LEAGUE_SHEET_ID` (the long code in each spreadsheet's address). Players then book with the PIN they already have. Save.
-4. Choose **setup** from the function drop-down and click **Run**. Allow the permissions. The run log shows your admin PIN and how many players were found (it is also in the **Settings** tab).
-5. **Deploy > New deployment**, cog, **Web app**: Execute as **Me**, Who has access **Anyone**. Deploy and copy the URL ending `/exec`.
-6. Paste that URL into `config.js` (`BOOKING_API_URL`).
-
-### How it works
-
-- Anyone can see the bookings, including names. A PIN is needed to book or cancel.
-- Members can book up to 2 hours at a time, up to 14 days ahead, and hold 3 bookings at once. Change these, the opening hours and the number of tables in **Admin > Settings**.
-- Two bookings can never overlap on the same table, and a member cannot have both tables at the same time.
-- **Admin > Reserve tables** blocks one or all tables for league nights or maintenance, and can repeat weekly. If anything is already booked at one of those times, nothing is reserved and the clash is shown.
-- **Admin > Other members** gives a PIN to people who are in neither the ladder nor the league.
-- People are matched by name across the sheets. If someone's name is changed, their existing bookings stay under the old name and the admin needs to cancel them.
-- Bookings are deleted 90 days after they were played.
