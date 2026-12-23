@@ -132,6 +132,7 @@ function render() {
   $('#adminView').hidden = true;
   $('#playerView').hidden = false;
   $('#ladderLink').href = window.LADDER_URL;
+  $('#bookingLink').hidden = !window.BOOKING_API_URL;
   const s = state.season;
 
   $('#seasonPick').innerHTML = state.seasons.length
