@@ -27,10 +27,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- Server ---------- */
 
-async function load() {
+async function load(quiet) {
   if (!API) throw new Error('The league is not connected yet. Add the web app URL to config.js.');
-  const r = await fetch(API + '?season=' + encodeURIComponent(seasonId));
-  const j = await r.json();
+  const get = async () => (await fetch(API + '?season=' + encodeURIComponent(seasonId))).json();
+  const j = await (quiet ? get() : busy(state ? 'Updating…' : 'Loading…', get));
   if (!j.ok) throw new Error(j.error);
   setState(j.state);
 }
@@ -38,8 +38,9 @@ async function load() {
 async function post(body) {
   let j;
   try {
-    const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ seasonId: state?.season?.id }, body)) });
-    j = await r.json();
+    const look = ['adminLogin', 'adminData'].includes(body.action);
+    j = await busy(look ? 'Loading…' : 'Saving…', async () =>
+      (await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ seasonId: state?.season?.id }, body)) })).json(), r => !look && r.ok && 'Saved');
   } catch {
     throw new Error('Could not reach the league. Check your connection and try again.');
   }
@@ -48,8 +49,19 @@ async function post(body) {
   return j;
 }
 
-function setState(s) {
+// The last page seen is kept in the browser and shown straight away while the latest is fetched.
+function showRemembered() {
+  if (seasonId || location.hash.startsWith('#admin')) return;
+  try {
+    const s = JSON.parse(store.get('leagueState'));
+    if (s) setState(s, true);
+  } catch { state = null; }
+  seasonId = ''; // ask for the current season, which may have changed since
+}
+
+function setState(s, remembered) {
   state = s;
+  if (!remembered && s.season && s.season.id === s.currentId) store.set('leagueState', JSON.stringify(s));
   seasonId = s.season ? s.season.id : '';
   if (location.hash.startsWith('#admin')) renderAdmin(); else render();
 }
@@ -132,6 +144,8 @@ function render() {
   $('#adminView').hidden = true;
   $('#playerView').hidden = false;
   $('#ladderLink').href = window.LADDER_URL;
+  $('#bookingLink').hidden = !window.BOOKING_URL;
+  $('#bookingLink a').href = window.BOOKING_URL;
   const s = state.season;
 
   $('#seasonPick').innerHTML = state.seasons.length
@@ -648,5 +662,6 @@ document.addEventListener('click', async e => {
 /* ---------- Start ---------- */
 
 window.addEventListener('hashchange', () => { if (state) setState(state); });
+showRemembered();
 load().catch(x => { $('#division').innerHTML = `<p class="err">${esc(x.message)}</p>`; });
-setInterval(() => { if (!document.hidden && !location.hash.startsWith('#admin')) load().catch(() => {}); }, 5 * 60 * 1000);
+setInterval(() => { if (!document.hidden && !location.hash.startsWith('#admin')) load(true).catch(() => {}); }, 5 * 60 * 1000);
